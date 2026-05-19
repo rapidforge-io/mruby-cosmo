@@ -34,6 +34,9 @@ OPENSSL_URL="https://github.com/openssl/openssl/releases/download/OpenSSL_1_1_1w
 CURL_VERSION="8.10.1"
 CURL_URL="https://github.com/curl/curl/releases/download/curl-8_10_1/curl-${CURL_VERSION}.tar.gz"
 
+ONIGURUMA_VERSION="6.9.9"
+ONIGURUMA_URL="https://github.com/kkos/oniguruma/releases/download/v${ONIGURUMA_VERSION}/onig-${ONIGURUMA_VERSION}.tar.gz"
+
 # ── Helpers ──────────────────────────────────────────────────────────
 CC="$COSMO_ROOT/bin/cosmocc"
 CXX="$COSMO_ROOT/bin/cosmoc++"
@@ -162,6 +165,39 @@ build_libcurl() {
   echo "    libcurl installed."
 }
 
+# ── Build Oniguruma ─────────────────────────────────────────────────
+build_oniguruma() {
+  echo "==> Building Oniguruma ${ONIGURUMA_VERSION}..."
+  local src="$SOURCES/oniguruma-${ONIGURUMA_VERSION}"
+
+  download "$ONIGURUMA_URL" "$SOURCES/oniguruma.tar.gz"
+  if [ ! -d "$src" ]; then
+    mkdir -p "$src"
+    tar xzf "$SOURCES/oniguruma.tar.gz" -C "$src" --strip-components=1
+  fi
+
+  cd "$src"
+  [ -f Makefile ] && make distclean > /dev/null 2>&1 || true
+
+  CC="$CC" AR="$AR" RANLIB="true" \
+    CFLAGS="-Os -D_COSMO_SOURCE" \
+    ./configure \
+      --prefix="$SYSROOT" \
+      --host=x86_64-unknown-linux \
+      --enable-shared=no --enable-static=yes \
+      > /dev/null 2>&1
+
+  make -j"$JOBS" > /dev/null 2>&1
+
+  mkdir -p "$SYSROOT/lib/.aarch64" "$SYSROOT/include"
+  cp src/.libs/libonig.a "$SYSROOT/lib/"
+  [ -f "src/.libs/.aarch64/libonig.a" ] && \
+    cp src/.libs/.aarch64/libonig.a "$SYSROOT/lib/.aarch64/"
+  cp src/oniguruma.h "$SYSROOT/include/"
+
+  echo "    Oniguruma installed."
+}
+
 # ── Build mruby ──────────────────────────────────────────────────────
 build_mruby() {
   echo "==> Building mruby with mruby-curl..."
@@ -205,6 +241,7 @@ main() {
       build_zlib
       build_openssl
       build_libcurl
+      build_oniguruma
       ;;
     mruby)
       build_mruby
@@ -216,6 +253,7 @@ main() {
       build_zlib
       build_openssl
       build_libcurl
+      build_oniguruma
       build_mruby
       ;;
     *)

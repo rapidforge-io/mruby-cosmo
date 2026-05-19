@@ -20,6 +20,10 @@ unless File.exist?(File.join(COSMO_SYSROOT, 'lib', 'libcurl.a'))
   raise "libcurl.a not found in #{COSMO_SYSROOT}/lib/. Run: ./build.sh deps"
 end
 
+unless File.exist?(File.join(COSMO_SYSROOT, 'lib', 'libonig.a'))
+  raise "libonig.a not found in #{COSMO_SYSROOT}/lib/. Run: ./build.sh deps"
+end
+
 MRuby::Build.new do |conf|
   # C compiler
   conf.cc do |cc|
@@ -41,7 +45,7 @@ MRuby::Build.new do |conf|
     linker.command = "#{COSMO_ROOT}/bin/cosmocc"
     linker.flags = %w[-static]
     linker.library_paths << "#{COSMO_SYSROOT}/lib"
-    linker.libraries += %w[curl ssl crypto z]
+    linker.libraries += %w[curl ssl crypto z onig]
   end
 
   # Archiver
@@ -77,4 +81,8 @@ MRuby::Build.new do |conf|
 
   # JSON support
   conf.gem github: 'mattn/mruby-json'
+
+  # regex
+  conf.gem :github => 'mattn/mruby-onig-regexp'
+
 end
